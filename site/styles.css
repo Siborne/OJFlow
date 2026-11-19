@@ -806,7 +806,15 @@ body[data-surface='clay'] .theme-preview {
 
 .feature-wide {
   grid-column: span 8;
-  min-height: 330px;
+  min-height: 300px;
+}
+
+.feature-half {
+  grid-column: span 6;
+  min-height: 300px;
+}
+
+.feature-visual-card {
   padding-bottom: 140px;
 }
 
@@ -867,11 +875,10 @@ body[data-surface='clay'] .theme-preview {
 }
 
 .swatch-line {
-  position: absolute;
-  right: 28px;
-  bottom: 30px;
   display: flex;
+  flex-wrap: wrap;
   gap: 7px;
+  margin-top: 24px;
 }
 
 .swatch-line span {
@@ -1301,7 +1308,8 @@ footer {
   }
 
   .feature-card,
-  .feature-wide {
+  .feature-wide,
+  .feature-half {
     grid-column: span 6;
   }
 
@@ -1397,18 +1405,14 @@ footer {
   }
 
   .feature-card,
-  .feature-wide {
+  .feature-wide,
+  .feature-half {
     grid-column: span 12;
   }
 
   .feature-card {
     min-height: 250px;
     padding: 24px;
-  }
-
-  .swatch-line {
-    position: static;
-    margin-top: 22px;
   }
 
   .download-section {
