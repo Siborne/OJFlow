@@ -33,6 +33,7 @@ import { useContestStore } from '@/stores/contest';
 import { useUiStore, type ColorMode } from '@/stores/ui';
 import { useI18n, type MessageKey } from '@/i18n';
 import { cn } from '@/lib/utils';
+import { SystemService } from '@/services/system';
 import type {
   AppFeatures,
   AutoRefreshModule,
@@ -318,8 +319,7 @@ export default function Settings() {
   }, [toast]);
 
   useEffect(() => {
-    window.api
-      .getNotification()
+    SystemService.getNotification()
       .then(config => {
         if (!config) return;
         setNotificationsEnabled(config.enabled);
@@ -331,15 +331,11 @@ export default function Settings() {
   }, []);
 
   useEffect(() => {
-    window.api
-      .getAutoLaunch()
+    SystemService.getAutoLaunch()
       .then(setStartAtLogin)
       .catch(() => {});
-    window.store
-      .get('ui.closeBehavior')
-      .then(value => {
-        if (value === 'tray' || value === 'quit') setCloseBehavior(value);
-      })
+    SystemService.getCloseBehavior()
+      .then(setCloseBehavior)
       .catch(() => {});
   }, []);
 
@@ -372,7 +368,7 @@ export default function Settings() {
       const safeMinutes = Math.max(1, Math.min(1440, Math.floor(Number(nextMinutes) || 15)));
       setIsSavingNotifications(true);
       try {
-        await window.api.setNotification({
+        await SystemService.setNotification({
           enabled: nextEnabled,
           reminderMinutes: safeMinutes,
         });
@@ -463,7 +459,7 @@ export default function Settings() {
     async (enabled: boolean) => {
       setStartAtLogin(enabled);
       try {
-        await window.api.setAutoLaunch(enabled);
+        await SystemService.setAutoLaunch(enabled);
       } catch {
         setStartAtLogin(!enabled);
         showToast('error', t('settings.autoLaunchFailed'));
@@ -476,7 +472,7 @@ export default function Settings() {
     async (behavior: WindowCloseBehavior) => {
       setCloseBehavior(behavior);
       try {
-        await window.store.set('ui.closeBehavior', behavior);
+        await SystemService.setCloseBehavior(behavior);
       } catch {
         setCloseBehavior(behavior === 'tray' ? 'quit' : 'tray');
         showToast('error', t('settings.closeBehaviorFailed'));
@@ -500,7 +496,7 @@ export default function Settings() {
         includeLanguage: true,
         includeCategory: true,
       });
-      await window.api.setShortcutSettings({
+      await SystemService.setShortcutSettings({
         enabled: true,
         accelerator: 'CommandOrControl+Shift+T',
         target: 'last',
@@ -518,7 +514,7 @@ export default function Settings() {
       const next = { ...previous, ...patch };
       setShortcutSettings(next);
       try {
-        const result = await window.api.setShortcutSettings(next);
+        const result = await SystemService.setShortcutSettings(next);
         if (!result.success) throw new Error(result.error ?? '');
         showToast('success', t('settings.shortcutSaved'));
       } catch {

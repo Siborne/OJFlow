@@ -193,6 +193,7 @@ test('模板库可以创建、搜索和复制模板', async () => {
     .locator('[data-testid="template-content"] .cm-content')
     .waitFor({ state: 'visible', timeout: 10000 });
   await page.locator('[data-testid="template-content"] .cm-content').click({ force: true });
+  await page.keyboard.type('struct SegTree {};');
   await page.getByRole('button', { name: '保存' }).click();
   await expect(page.getByRole('heading', { name: 'E2E Segment Tree' })).toBeVisible();
   await page.getByRole('button', { name: '复制模板' }).click();

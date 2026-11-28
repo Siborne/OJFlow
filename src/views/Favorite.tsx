@@ -11,49 +11,16 @@ import { useUiStore } from '@/stores/ui';
 import { useI18n } from '@/i18n';
 import { getPlatformLabel } from '@/utils/platform-labels';
 import { VirtualContestDialog } from '@/components/contest/VirtualContestDialog';
-
-const images: Record<string, string> = {
-  Codeforces: new URL('../assets/platforms/Codeforces.jpg', import.meta.url).href,
-  AtCoder: new URL('../assets/platforms/AtCoder.jpg', import.meta.url).href,
-  洛谷: new URL('../assets/platforms/Luogu.jpg', import.meta.url).href,
-  蓝桥云课: new URL('../assets/platforms/Lanqiao.jpg', import.meta.url).href,
-  力扣: new URL('../assets/platforms/LeetCode.jpg', import.meta.url).href,
-  牛客: new URL('../assets/platforms/Nowcoder.jpg', import.meta.url).href,
-  Other: new URL('../assets/platforms/Other.jpg', import.meta.url).href,
-};
-
-const getPlatformImage = (platform: string) => images[platform] || images.Other;
-
-function getContestState(contest: Contest): 'upcoming' | 'running' | 'ended' {
-  const now = Date.now();
-  const start = contest.startTimeSeconds * 1000;
-  const end = start + contest.durationSeconds * 1000;
-  if (now < start) return 'upcoming';
-  if (now >= start && now <= end) return 'running';
-  return 'ended';
-}
-
-function getStateKey(state: string) {
-  if (state === 'upcoming') return 'contest.stateUpcoming' as const;
-  if (state === 'running') return 'contest.stateRunning' as const;
-  return 'contest.stateEnded' as const;
-}
-
-function getStateColor(state: string) {
-  if (state === 'upcoming') return 'text-[var(--color-primary)] bg-[var(--color-primary-weak)]';
-  if (state === 'running') return 'text-[var(--color-success)] bg-[var(--color-success-weak)]';
-  return 'text-[var(--color-text-muted)] bg-[var(--color-surface-muted)]';
-}
-
-function getBarColor(state: string) {
-  if (state === 'upcoming') return 'bg-[var(--color-primary)]';
-  if (state === 'running') return 'bg-[var(--color-success)]';
-  return 'bg-[rgba(148,163,184,0.62)]';
-}
+import { CONTEST_PLATFORMS, getPlatformImage } from '@/utils/platform-assets';
+import { getContestState, getContestStateColors, getContestStateKey } from '@/utils/contest-state';
 
 export default function Favorite() {
   const { t, locale } = useI18n();
-  const store = useContestStore();
+  const favorites = useContestStore(state => state.favorites);
+  const hideDate = useContestStore(state => state.hideDate);
+  const toggleFavorite = useContestStore(state => state.toggleFavorite);
+  const removeFavorites = useContestStore(state => state.removeFavorites);
+  const addManualContestToStore = useContestStore(state => state.addManualContest);
   const confirmExternalLinks = useUiStore(state => state.features.confirmExternalLinks);
   const [searchQuery, setSearchQuery] = useState('');
   const [showSearch, setShowSearch] = useState(false);
@@ -80,14 +47,12 @@ export default function Favorite() {
   const pageSize = 20;
 
   const filteredFavorites = useMemo(() => {
-    const list = store.favorites.filter(c =>
-      c.name.toLowerCase().includes(searchQuery.toLowerCase()),
-    );
+    const list = favorites.filter(c => c.name.toLowerCase().includes(searchQuery.toLowerCase()));
     list.sort((a, b) =>
       sortAsc ? a.startTimeSeconds - b.startTimeSeconds : b.startTimeSeconds - a.startTimeSeconds,
     );
     return list;
-  }, [store.favorites, searchQuery, sortAsc]);
+  }, [favorites, searchQuery, sortAsc]);
 
   const activeFavorites = useMemo(
     () => filteredFavorites.filter(c => getContestState(c) !== 'ended'),
@@ -136,7 +101,7 @@ export default function Favorite() {
   const deleteSelected = useCallback(() => {
     if (selectedNames.length === 0) return;
     try {
-      const { deleted } = store.removeFavorites(selectedNames);
+      const { deleted } = removeFavorites(selectedNames);
       for (const name of deleted) {
         setSelected(prev => {
           const next = { ...prev };
@@ -156,7 +121,7 @@ export default function Favorite() {
             : t('favorites.deleteFailed'),
       );
     }
-  }, [locale, selectedNames, store, t]);
+  }, [locale, removeFavorites, selectedNames, t]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -206,7 +171,7 @@ export default function Favorite() {
         manualForm.link.trim() || undefined,
       );
       contest.isManual = true;
-      store.addManualContest(contest);
+      addManualContestToStore(contest);
       setShowManualDialog(false);
       setManualForm({
         name: '',
@@ -229,6 +194,7 @@ export default function Favorite() {
 
   const renderContestCard = (contest: Contest) => {
     const state = getContestState(contest);
+    const { bar, tag } = getContestStateColors(state);
     return (
       <div
         key={contest.name}
@@ -256,12 +222,7 @@ export default function Favorite() {
               className="mr-2.5 h-4 w-4 rounded accent-[var(--color-primary)]"
             />
           )}
-          <div
-            className={cn(
-              'absolute left-0 top-2 bottom-2 w-[3px] rounded-full',
-              getBarColor(state),
-            )}
-          />
+          <div className={cn('absolute left-0 top-2 bottom-2 w-[3px] rounded-full', bar)} />
           <div className="h-8 w-8 flex-shrink-0 overflow-hidden rounded-lg border border-[var(--color-border)]">
             <img
               src={getPlatformImage(contest.platform)}
@@ -284,7 +245,7 @@ export default function Favorite() {
             <div className="mb-1 text-[15px] font-[610] leading-relaxed line-clamp-2 text-[var(--color-text)]">
               {contest.name}
             </div>
-            {!store.hideDate && (
+            {!hideDate && (
               <div className="text-[13px] text-[var(--color-text-muted)]">
                 {new Intl.DateTimeFormat(locale, {
                   month: '2-digit',
@@ -305,8 +266,8 @@ export default function Favorite() {
               </div>
             )}
             <div className="mt-1.5 flex items-center gap-1.5">
-              <span className={cn('rounded-full px-2 py-0.5 text-xs', getStateColor(state))}>
-                {t(getStateKey(state))}
+              <span className={cn('rounded-full px-2 py-0.5 text-xs', tag)}>
+                {t(getContestStateKey(state))}
               </span>
               {contest.isManual && (
                 <span className="rounded-full bg-[var(--color-surface-muted)] px-2 py-0.5 text-xs text-[var(--color-text-muted)]">
@@ -326,7 +287,7 @@ export default function Favorite() {
                 <Timer size={17} />
               </button>
               <button
-                onClick={() => store.toggleFavorite(contest)}
+                onClick={() => toggleFavorite(contest)}
                 aria-label={t('contest.unfavorite')}
                 className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full hover:bg-[var(--color-surface-muted)]"
               >
@@ -424,7 +385,7 @@ export default function Favorite() {
                     {t('favorites.currentResults')}
                   </div>
                   <div className="mt-2 text-xs text-[var(--color-text-soft)]">
-                    {t('favorites.total', { count: store.favorites.length })}
+                    {t('favorites.total', { count: favorites.length })}
                   </div>
                 </div>
               </div>
@@ -613,13 +574,11 @@ export default function Favorite() {
                 }
                 className="h-10 w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-bg)] px-3 text-sm"
               >
-                {['Codeforces', 'AtCoder', '洛谷', '蓝桥云课', '力扣', '牛客', 'Other'].map(
-                  platform => (
-                    <option key={platform} value={platform}>
-                      {getPlatformLabel(platform, locale)}
-                    </option>
-                  ),
-                )}
+                {[...CONTEST_PLATFORMS, 'Other'].map(platform => (
+                  <option key={platform} value={platform}>
+                    {getPlatformLabel(platform, locale)}
+                  </option>
+                ))}
               </select>
               <input
                 type="datetime-local"

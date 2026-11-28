@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { act } from 'react';
 import TemplatesPage from '../../src/views/TemplatesPage';
+import { CodePreview, tokenizeCode } from '../../src/components/CodePreview';
 import { useTemplateStore } from '../../src/stores/templates';
 import { flushPromises, installDom } from './helpers';
 import { click, findButton, render, type } from './react-helpers';
@@ -74,6 +75,24 @@ describe('Templates page', () => {
 
     await click(findButton(view.container, '复制模板'));
     expect(copied).toContain('struct SegTree {};');
+    await view.unmount();
+  });
+});
+
+describe('Code preview', () => {
+  test('tokenizes comments, strings, numbers and keywords', () => {
+    const tokens = tokenizeCode('int main() { // note\n return 42; }');
+    expect(tokens.some(token => token.kind === 'keyword' && token.text === 'int')).toBe(true);
+    expect(tokens.some(token => token.kind === 'comment' && token.text === '// note')).toBe(true);
+    expect(tokens.some(token => token.kind === 'number' && token.text === '42')).toBe(true);
+  });
+
+  test('renders highlighted code without mounting CodeMirror', async () => {
+    const view = await render(<CodePreview code="const value = 7;" testId="preview" />);
+    expect(view.container.querySelector('[data-testid="preview"]')?.textContent).toContain(
+      'const value = 7;',
+    );
+    expect(view.container.querySelector('.cm-editor')).toBeNull();
     await view.unmount();
   });
 });

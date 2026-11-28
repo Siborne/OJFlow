@@ -18,6 +18,7 @@ import { useI18n, type MessageKey } from '@/i18n';
 import { ContestService } from '@/services/contest';
 import { SolvedNumService } from '@/services/solved';
 import { getPlatformLabel } from '@/utils/platform-labels';
+import { getPlatformImage, getPlatformSeriesColor } from '@/utils/platform-assets';
 import { useModuleAutoRefresh } from '@/hooks/useAutoRefresh';
 
 interface PlatformConfig {
@@ -74,19 +75,6 @@ const PLATFORMS: PlatformConfig[] = [
   },
   { name: 'QOJ', shortName: 'QOJ', color: '#ff1493', problemUrl: 'https://qoj.ac/problems' },
 ];
-
-const images: Record<string, string> = {
-  Codeforces: new URL('../assets/platforms/Codeforces.jpg', import.meta.url).href,
-  AtCoder: new URL('../assets/platforms/AtCoder.jpg', import.meta.url).href,
-  力扣: new URL('../assets/platforms/LeetCode.jpg', import.meta.url).href,
-  洛谷: new URL('../assets/platforms/Luogu.jpg', import.meta.url).href,
-  牛客: new URL('../assets/platforms/Nowcoder.jpg', import.meta.url).href,
-  VJudge: new URL('../assets/platforms/VJudge.jpg', import.meta.url).href,
-  HDU: new URL('../assets/platforms/HDU.jpg', import.meta.url).href,
-  POJ: new URL('../assets/platforms/POJ.jpg', import.meta.url).href,
-  蓝桥云课: new URL('../assets/platforms/Lanqiao.jpg', import.meta.url).href,
-  QOJ: new URL('../assets/platforms/QOJ.jpg', import.meta.url).href,
-};
 
 const STORAGE_KEY = 'solved_usernames';
 const RESULT_STORAGE_KEY = 'solved_results';
@@ -268,7 +256,7 @@ function PlatformCard({
     <div className="clay-card relative overflow-hidden rounded-[var(--radius-lg)]">
       <div className="flex items-center gap-2 border-b border-[var(--card-divider)] bg-[var(--color-surface-muted)] px-3 py-2">
         <img
-          src={images[config.name]}
+          src={getPlatformImage(config.name)}
           alt={platformName}
           className="h-7 w-7 rounded-md border border-[var(--color-border)]"
         />
@@ -431,7 +419,11 @@ export default function SolvedNumPage() {
         );
         const sum = results.reduce((total, result) => total + Math.max(0, result.solvedNum), 0);
         if (sum > 0) {
-          platformData.push({ name: platform.name, solved: sum, color: platform.color });
+          platformData.push({
+            name: platform.name,
+            solved: sum,
+            color: getPlatformSeriesColor(platform.name),
+          });
         }
       } catch {
         // Skip a platform that cannot be queried.

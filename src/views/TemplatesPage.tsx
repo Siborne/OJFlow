@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { FormEvent, useEffect, useMemo, useState } from 'react';
 import {
   Braces,
   Check,
@@ -20,7 +20,9 @@ import type { CodeTemplate } from '../../shared/types';
 import { templatesToMarkdown } from '@/utils/template-markdown';
 import { useUiStore } from '@/stores/ui';
 import { CodeEditor } from '@/components/CodeEditor';
+import { CodePreview } from '@/components/CodePreview';
 import { cn } from '@/lib/utils';
+import { TemplateService } from '@/services/template';
 
 const LANGUAGES = [
   { value: 'cpp', label: 'C++' },
@@ -44,10 +46,6 @@ function languageLabel(value: string): string {
   return LANGUAGES.find(language => language.value === value)?.label ?? value;
 }
 
-function CodePreview({ content, className }: { content: string; className?: string }) {
-  return <CodeEditor value={content} language="other" className={className} onChange={() => {}} />;
-}
-
 export default function TemplatesPage() {
   const { t } = useI18n();
   const items = useTemplateStore(state => state.items);
@@ -65,7 +63,6 @@ export default function TemplatesPage() {
   const [copied, setCopied] = useState(false);
   const [notice, setNotice] = useState('');
   const [form, setForm] = useState(EMPTY_FORM);
-  const editorRef = useRef<{ insertText: (text: string) => void } | null>(null);
 
   useEffect(() => {
     void init();
@@ -129,7 +126,7 @@ export default function TemplatesPage() {
   };
 
   const copyTemplate = async (item: CodeTemplate) => {
-    await window.api.copyText(item.content);
+    await TemplateService.copy(item.content);
     setCopied(true);
     setNotice(t('templates.copied'));
     window.setTimeout(() => setCopied(false), 1400);
@@ -142,7 +139,7 @@ export default function TemplatesPage() {
     }
     try {
       const markdown = templatesToMarkdown(filtered, useUiStore.getState().templateExport);
-      const exported = await window.api.exportTemplateMarkdown({
+      const exported = await TemplateService.exportMarkdown({
         markdown,
         fileName: 'ojflow-templates.md',
       });
@@ -340,7 +337,7 @@ export default function TemplatesPage() {
                 </div>
                 <div className="scrollbar-thin min-h-0 flex-1 overflow-auto bg-[#111827] p-4">
                   {templatesExpanded ? (
-                    <CodePreview content={selected.content} />
+                    <CodePreview code={selected.content} testId="template-preview" />
                   ) : (
                     <div className="flex h-full min-h-[220px] items-center justify-center text-xs text-slate-300">
                       {t('templates.expandCode')}
@@ -432,21 +429,6 @@ export default function TemplatesPage() {
                 placeholder={t('templates.contentPlaceholder')}
                 aria-label={t('templates.content')}
                 data-testid="template-content"
-                onReady={view => {
-                  editorRef.current = {
-                    insertText: (text: string) => {
-                      const editorView = view as unknown as {
-                        dispatch: (payload: unknown) => void;
-                        state: { selection: { main: number } };
-                      };
-                      const pos = editorView.state.selection.main;
-                      editorView.dispatch({
-                        changes: { from: pos, to: pos, insert: text },
-                        selection: { anchor: pos + text.length },
-                      });
-                    },
-                  };
-                }}
                 className="min-h-[360px] overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border)]"
               />
             </div>

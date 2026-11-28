@@ -23,6 +23,7 @@ import {
   resolveSchedulePlatform,
   resolveScheduleUrl,
   scheduleStart,
+  toDateTimeLocal,
   type SchedulePageFilter,
 } from '@/utils/schedule';
 import type { ScheduleItem } from '../../shared/types';
@@ -42,13 +43,6 @@ const KIND_KEYS: Record<ScheduleItem['kind'], MessageKey> = {
   review: 'dashboard.kindReview',
   custom: 'dashboard.kindCustom',
 };
-
-function toDateTimeLocal(date: Date): string {
-  const pad = (value: number) => String(value).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
-    date.getHours(),
-  )}:${pad(date.getMinutes())}`;
-}
 
 export default function SchedulePage() {
   const { t, locale } = useI18n();

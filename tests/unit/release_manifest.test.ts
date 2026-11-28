@@ -14,9 +14,9 @@ describe('release manifest', () => {
   test('keeps release notes for the package version', () => {
     const notesPath = join(root, 'docs/releases', `v${packageJson.version}.md`);
     expect(existsSync(notesPath)).toBe(true);
-    expect(readFileSync(notesPath, 'utf8').startsWith(`# OJFlow v${packageJson.version}`)).toBe(
-      true,
-    );
+    const notes = readFileSync(notesPath, 'utf8');
+    expect(notes.charCodeAt(0)).not.toBe(0xfeff);
+    expect(notes.startsWith(`# OJFlow v${packageJson.version}`)).toBe(true);
   });
 
   test('publishes tagged builds with the versioned release notes', () => {

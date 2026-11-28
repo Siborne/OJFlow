@@ -4,8 +4,7 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import type { Contest } from '@/types';
 import { useI18n } from '@/i18n';
-
-type ContestState = 'upcoming' | 'running' | 'ended';
+import { getContestState, getContestStateColors, getContestStateKey } from '@/utils/contest-state';
 
 interface ContestCardProps {
   contest: Contest;
@@ -25,34 +24,9 @@ export function ContestCard({
   onToggleFavorite,
 }: ContestCardProps) {
   const { t } = useI18n();
-  const state = useMemo<ContestState>(() => {
-    const start = contest.startTimeSeconds * 1000;
-    const end = start + contest.durationSeconds * 1000;
-    if (now < start) return 'upcoming';
-    if (now >= start && now <= end) return 'running';
-    return 'ended';
-  }, [contest.startTimeSeconds, contest.durationSeconds, now]);
-
-  const stateLabel =
-    state === 'upcoming'
-      ? t('contest.stateUpcoming')
-      : state === 'running'
-        ? t('contest.stateRunning')
-        : t('contest.stateEnded');
-
-  const stateColorClass =
-    state === 'upcoming'
-      ? 'bg-[var(--color-primary)]'
-      : state === 'running'
-        ? 'bg-[var(--color-success)]'
-        : 'bg-[rgba(148,163,184,0.62)]';
-
-  const tagClass =
-    state === 'upcoming'
-      ? 'bg-[var(--color-primary-weak)] text-[var(--color-primary)]'
-      : state === 'running'
-        ? 'bg-[var(--color-success-weak)] text-[var(--color-success)]'
-        : 'bg-[var(--color-surface-muted)] text-[var(--color-text-muted)]';
+  const state = useMemo(() => getContestState(contest, now), [contest, now]);
+  const { bar: stateColorClass, tag: tagClass } = getContestStateColors(state);
+  const stateLabel = t(getContestStateKey(state));
 
   const countdown = useMemo(() => {
     if (!contest.startTimeSeconds) return null;

@@ -26,6 +26,14 @@ export default defineConfig({
           if (id.includes('node_modules') && id.includes('zrender')) {
             return 'echarts-vendor';
           }
+          if (
+            id.includes('node_modules') &&
+            (id.includes('@codemirror') ||
+              id.includes('@uiw/react-codemirror') ||
+              id.includes('@lezer'))
+          ) {
+            return 'codemirror-vendor';
+          }
         },
       },
     },

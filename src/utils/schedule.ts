@@ -7,6 +7,13 @@ export function scheduleStart(item: ScheduleItem): number {
   return new Date(item.startsAt).getTime();
 }
 
+export function toDateTimeLocal(date: Date): string {
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
+    date.getHours(),
+  )}:${pad(date.getMinutes())}`;
+}
+
 export function scheduleEnd(item: ScheduleItem): number {
   return scheduleStart(item) + Math.max(1, item.durationMinutes) * 60_000;
 }

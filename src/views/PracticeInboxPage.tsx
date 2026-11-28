@@ -23,9 +23,12 @@ import type {
   PracticeProblemUpdate,
   PracticeStatus,
 } from '../../shared/types';
-import { PLATFORM_LOGOS } from '@/utils/platform-assets';
+import { getPlatformLogo } from '@/utils/platform-assets';
 import { CodeEditor } from '@/components/CodeEditor';
 import { cn } from '@/lib/utils';
+import { PracticeService } from '@/services/practice';
+import { ClipboardService } from '@/services/clipboard';
+import { ContestService } from '@/services/contest';
 
 const FILTERS: Array<{ id: PracticeStatus | 'all'; key: MessageKey }> = [
   { id: 'inbox', key: 'practice.inbox' },
@@ -60,21 +63,10 @@ const STATUS_STYLES: Record<PracticeStatus, string> = {
   solved: 'bg-[var(--color-success-weak)] text-[var(--color-success)]',
 };
 
-const SOURCE_ALIASES: Record<string, string> = {
-  LeetCode: '力扣',
-  Luogu: '洛谷',
-  Nowcoder: '牛客',
-  Lanqiao: '蓝桥云课',
-};
-
 function replaceProblem(problems: PracticeProblem[], updated: PracticeProblem): PracticeProblem[] {
   return problems
     .map(problem => (problem.id === updated.id ? updated : problem))
     .sort((a, b) => b.updatedAt - a.updatedAt);
-}
-
-function sourceLogo(source: string): string | undefined {
-  return PLATFORM_LOGOS[source] ?? PLATFORM_LOGOS[SOURCE_ALIASES[source]];
 }
 
 export default function PracticeInboxPage() {
@@ -109,8 +101,8 @@ export default function PracticeInboxPage() {
     setError('');
     try {
       const [nextProblems, status] = await Promise.all([
-        window.api.listPracticeProblems(),
-        window.api.getCompanionStatus(),
+        PracticeService.list(),
+        PracticeService.status(),
       ]);
       setProblems(nextProblems);
       setCompanion(status);
@@ -127,7 +119,7 @@ export default function PracticeInboxPage() {
   }, [load]);
 
   useEffect(() => {
-    return window.api.onPracticeImported(problem => {
+    return PracticeService.onImported(problem => {
       setProblems(current => {
         const exists = current.some(item => item.id === problem.id);
         return exists ? replaceProblem(current, problem) : [problem, ...current];
@@ -168,7 +160,7 @@ export default function PracticeInboxPage() {
   const updateProblem = useCallback(
     async (id: string, updates: PracticeProblemUpdate, successMessage?: string) => {
       try {
-        const updated = await window.api.updatePracticeProblem(id, updates);
+        const updated = await PracticeService.update(id, updates);
         if (!updated) return;
         setProblems(current => replaceProblem(current, updated));
         setError('');
@@ -183,7 +175,7 @@ export default function PracticeInboxPage() {
   const deleteProblem = useCallback(async () => {
     if (!selected || !window.confirm(t('practice.deleteConfirm', { name: selected.name }))) return;
     try {
-      const deleted = await window.api.deletePracticeProblem(selected.id);
+      const deleted = await PracticeService.remove(selected.id);
       if (!deleted) return;
       const remaining = problems.filter(problem => problem.id !== selected.id);
       setProblems(remaining);
@@ -196,7 +188,7 @@ export default function PracticeInboxPage() {
   const addManualProblem = useCallback(async () => {
     if (!manualForm.name.trim() || !manualForm.url.trim()) return;
     try {
-      const created = await window.api.createPracticeProblem({
+      const created = await PracticeService.create({
         name: manualForm.name.trim(),
         group: manualForm.group.trim(),
         url: manualForm.url.trim(),
@@ -222,7 +214,7 @@ export default function PracticeInboxPage() {
   }, [manualForm, t]);
 
   const copyText = useCallback(async (text: string, key: string) => {
-    await window.api.copyText(text);
+    await ClipboardService.copy(text);
     setCopiedKey(key);
     window.setTimeout(() => setCopiedKey(''), 1200);
   }, []);
@@ -383,7 +375,7 @@ export default function PracticeInboxPage() {
                 </div>
               ) : (
                 filtered.map(problem => {
-                  const logo = sourceLogo(problem.source);
+                  const logo = getPlatformLogo(problem.source);
                   return (
                     <button
                       key={problem.id}
@@ -475,7 +467,7 @@ export default function PracticeInboxPage() {
                       variant="outline"
                       size="sm"
                       className="gap-1.5"
-                      onClick={() => void window.api.openUrl(selected.url)}
+                      onClick={() => void ContestService.openUrl(selected.url)}
                     >
                       <ExternalLink size={14} />
                       {t('practice.openProblem')}

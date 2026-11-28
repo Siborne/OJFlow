@@ -14,20 +14,7 @@ import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip
 import { useUiStore } from '@/stores/ui';
 import { useI18n } from '@/i18n';
 import { getPlatformLabel } from '@/utils/platform-labels';
-
-const PLATFORMS = ['Codeforces', 'AtCoder', '洛谷', '蓝桥云课', '力扣', '牛客'];
-
-const images: Record<string, string> = {
-  Codeforces: new URL('../assets/platforms/Codeforces.jpg', import.meta.url).href,
-  AtCoder: new URL('../assets/platforms/AtCoder.jpg', import.meta.url).href,
-  洛谷: new URL('../assets/platforms/Luogu.jpg', import.meta.url).href,
-  蓝桥云课: new URL('../assets/platforms/Lanqiao.jpg', import.meta.url).href,
-  力扣: new URL('../assets/platforms/LeetCode.jpg', import.meta.url).href,
-  牛客: new URL('../assets/platforms/Nowcoder.jpg', import.meta.url).href,
-  Other: new URL('../assets/platforms/Other.jpg', import.meta.url).href,
-};
-
-const getPlatformImage = (platform: string) => images[platform] || images.Other;
+import { CONTEST_PLATFORMS, getPlatformImage } from '@/utils/platform-assets';
 
 function groupByDate(contests: ContestType[], now: number, dayCount: number): ContestType[][] {
   const grouped: ContestType[][] = Array.from({ length: dayCount }, () => []);
@@ -170,7 +157,7 @@ export default function Contest() {
     filteredContestsByTab.forEach(c => {
       counts[c.platform] = (counts[c.platform] || 0) + 1;
     });
-    return PLATFORMS.filter(p => selectedPlatforms[p] && counts[p]).map(p => ({
+    return CONTEST_PLATFORMS.filter(p => selectedPlatforms[p] && counts[p]).map(p => ({
       name: p,
       count: counts[p] || 0,
     }));
@@ -465,7 +452,7 @@ export default function Contest() {
         show={showFilter}
         showEmptyDay={showEmptyDay}
         selectedPlatforms={selectedPlatforms}
-        platforms={PLATFORMS}
+        platforms={[...CONTEST_PLATFORMS]}
         onClose={() => setShowFilter(false)}
         onToggleShowEmptyDay={toggleShowEmptyDay}
         onTogglePlatform={togglePlatform}

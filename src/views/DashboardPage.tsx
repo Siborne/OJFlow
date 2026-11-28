@@ -32,12 +32,13 @@ import { useScheduleStore } from '@/stores/schedule';
 import { useUiStore } from '@/stores/ui';
 import { ContestService } from '@/services/contest';
 import { getPlatformLabel } from '@/utils/platform-labels';
-import { PLATFORM_LOGOS } from '@/utils/platform-assets';
+import { PLATFORM_LOGOS, getPlatformSeriesColor } from '@/utils/platform-assets';
 import { getRatingColor, getRatingColorHex, getRatingTierName } from '@/utils/rating-colors';
 import {
   getDashboardSchedules,
   resolveSchedulePlatform,
   resolveScheduleUrl,
+  toDateTimeLocal,
 } from '@/utils/schedule';
 import {
   createSharePosterDataUrl,
@@ -50,26 +51,6 @@ import type { ScheduleItem } from '../../shared/types';
 import { cn } from '@/lib/utils';
 
 const appLogo = new URL('../assets/icon.png', import.meta.url).href;
-
-const PLATFORM_COLORS: Record<string, string> = {
-  Codeforces: '#3b82f6',
-  AtCoder: '#64748b',
-  力扣: '#f59e0b',
-  洛谷: '#22c55e',
-  牛客: '#14b8a6',
-  VJudge: '#f97316',
-  HDU: '#ef4444',
-  POJ: '#94a3b8',
-  蓝桥云课: '#06b6d4',
-  QOJ: '#ec4899',
-};
-
-function toDateTimeLocal(date: Date): string {
-  const pad = (value: number) => String(value).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
-    date.getHours(),
-  )}:${pad(date.getMinutes())}`;
-}
 
 function greetingKey():
   | 'dashboard.greeting.morning'
@@ -158,7 +139,7 @@ export default function DashboardPage() {
   const solvedSegments = dashboard.solved.map(item => ({
     label: getPlatformLabel(item.platform, locale),
     value: item.solved,
-    color: PLATFORM_COLORS[item.platform] ?? 'var(--color-primary)',
+    color: getPlatformSeriesColor(item.platform),
   }));
 
   const currentRatingProgress = topRating
@@ -180,7 +161,7 @@ export default function DashboardPage() {
       solved: dashboard.solved.slice(0, 5).map(item => ({
         label: getPlatformLabel(item.platform, locale),
         value: item.solved,
-        color: PLATFORM_COLORS[item.platform] ?? '#2dd4bf',
+        color: getPlatformSeriesColor(item.platform),
       })),
       topics: (dashboard.report?.tagStats ?? []).slice(0, 6).map(topic => ({
         label: getProblemTagLabel(topic.tag, locale),
@@ -503,8 +484,7 @@ export default function DashboardPage() {
                             className="h-full rounded-full"
                             style={{
                               width: `${percent}%`,
-                              backgroundColor:
-                                PLATFORM_COLORS[item.platform] ?? 'var(--color-primary)',
+                              backgroundColor: getPlatformSeriesColor(item.platform),
                             }}
                           />
                         </div>

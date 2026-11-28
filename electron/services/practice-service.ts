@@ -193,15 +193,7 @@ export function updatePracticeProblem(
 
   if (isPracticeStatus(updates.status)) {
     next.status = updates.status;
-    if (updates.status === 'practicing' && !next.startedAt) next.startedAt = now;
-    if (updates.status === 'solved') {
-      next.solvedAt = now;
-      next.reviewAt = undefined;
-    } else if (updates.status === 'review') {
-      next.reviewAt = current.reviewAt ?? now + DAY_MS;
-    } else if (updates.status === 'inbox') {
-      next.reviewAt = undefined;
-    }
+    applyStatusTransition(next, updates.status, now);
   }
 
   if (updates.reviewAt === null) {
@@ -213,6 +205,22 @@ export function updatePracticeProblem(
   problems[index] = next;
   writeProblems(problems);
   return next;
+}
+
+function applyStatusTransition(
+  problem: PracticeProblem,
+  status: PracticeStatus,
+  now: number,
+): void {
+  if (status === 'practicing' && !problem.startedAt) problem.startedAt = now;
+  if (status === 'solved') {
+    problem.solvedAt = now;
+    problem.reviewAt = undefined;
+  } else if (status === 'review') {
+    problem.reviewAt = problem.reviewAt ?? now + DAY_MS;
+  } else if (status === 'inbox') {
+    problem.reviewAt = undefined;
+  }
 }
 
 export function deletePracticeProblem(id: string): boolean {

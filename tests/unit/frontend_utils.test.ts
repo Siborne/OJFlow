@@ -12,6 +12,18 @@ import { getLocale, setLocale, t } from '../../src/i18n';
 import { migrateFromLocalStorage } from '../../src/utils/migrate-storage';
 import { cn } from '../../src/lib/utils';
 import { echarts } from '../../src/utils/echarts-setup';
+import {
+  CONTEST_PLATFORMS,
+  getPlatformImage,
+  getPlatformLogo,
+  getPlatformSeriesColor,
+  resolvePlatformName,
+} from '../../src/utils/platform-assets';
+import {
+  getContestState,
+  getContestStateColors,
+  getContestStateKey,
+} from '../../src/utils/contest-state';
 
 let dom: ReturnType<typeof installDom>;
 
@@ -75,6 +87,51 @@ describe('platform icons', () => {
     expect(getPlatformColor('missing')).toBe('var(--color-text-muted)');
     expect(getPlatformAbbr('codeforces')).toBe('CF');
     expect(getPlatformAbbr('VJudge')).toBe('VJ');
+  });
+});
+
+describe('platform assets', () => {
+  test('resolves aliases, logos and series colors from one source', () => {
+    expect(CONTEST_PLATFORMS).toEqual([
+      'Codeforces',
+      'AtCoder',
+      '洛谷',
+      '蓝桥云课',
+      '力扣',
+      '牛客',
+    ]);
+    expect(resolvePlatformName('LeetCode')).toBe('力扣');
+    expect(resolvePlatformName('QOJ')).toBe('QOJ');
+    expect(getPlatformLogo('Luogu')).toBe(getPlatformLogo('洛谷'));
+    expect(getPlatformLogo('missing')).toBeUndefined();
+    expect(getPlatformImage('Nowcoder')).toBe(getPlatformLogo('牛客'));
+    expect(getPlatformImage('missing')).toBe(getPlatformLogo('Other'));
+    expect(getPlatformSeriesColor('Codeforces')).toBe('#3b82f6');
+    expect(getPlatformSeriesColor('LeetCode')).toBe('#f59e0b');
+    expect(getPlatformSeriesColor('unknown')).toBe('var(--color-primary)');
+  });
+});
+
+describe('contest state', () => {
+  const contest = {
+    ...ContestUtils.createContest('Round', 1_800_000_000, 3600, 'Codeforces'),
+  };
+
+  test('classifies upcoming, running and ended contests at boundaries', () => {
+    const start = contest.startTimeSeconds * 1000;
+    const end = start + contest.durationSeconds * 1000;
+    expect(getContestState(contest, start - 1)).toBe('upcoming');
+    expect(getContestState(contest, start)).toBe('running');
+    expect(getContestState(contest, end)).toBe('running');
+    expect(getContestState(contest, end + 1)).toBe('ended');
+  });
+
+  test('maps state labels and classes consistently', () => {
+    expect(getContestStateKey('upcoming')).toBe('contest.stateUpcoming');
+    expect(getContestStateKey('running')).toBe('contest.stateRunning');
+    expect(getContestStateKey('ended')).toBe('contest.stateEnded');
+    expect(getContestStateColors('running').bar).toContain('--color-success');
+    expect(getContestStateColors('ended').tag).toContain('--color-surface-muted');
   });
 });
 

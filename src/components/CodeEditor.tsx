@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useMemo } from 'react';
 import CodeMirror from '@uiw/react-codemirror';
 import { cpp } from '@codemirror/lang-cpp';
 import { java } from '@codemirror/lang-java';
@@ -22,8 +22,10 @@ export function CodeEditor({
   placeholder,
   ariaLabel,
   className,
-  onReady,
   testId,
+  'data-testid': dataTestId,
+  readOnly = false,
+  minHeight = '260px',
   onChange,
 }: {
   value: string;
@@ -31,21 +33,28 @@ export function CodeEditor({
   placeholder?: string;
   ariaLabel?: string;
   className?: string;
-  onReady?: (view: unknown) => void;
   testId?: string;
+  'data-testid'?: string;
+  readOnly?: boolean;
+  minHeight?: string;
   onChange: (value: string) => void;
 }) {
-  const extension = LANGUAGE_EXTENSIONS[language as keyof typeof LANGUAGE_EXTENSIONS];
+  const extensions = useMemo(() => {
+    const extension = LANGUAGE_EXTENSIONS[language as keyof typeof LANGUAGE_EXTENSIONS];
+    return extension ? [extension()] : [];
+  }, [language]);
 
   return (
-    <div className={className} aria-label={ariaLabel} data-testid={testId}>
+    <div className={className} aria-label={ariaLabel} data-testid={testId ?? dataTestId}>
       <CodeMirror
         value={value}
         height="100%"
-        minHeight="260px"
+        minHeight={minHeight}
         placeholder={placeholder}
-        extensions={extension ? [extension()] : []}
+        extensions={extensions}
         theme={oneDark}
+        readOnly={readOnly}
+        editable={!readOnly}
         basicSetup={{
           lineNumbers: true,
           highlightActiveLine: true,
@@ -53,8 +62,7 @@ export function CodeEditor({
           bracketMatching: true,
           autocompletion: true,
         }}
-        onCreateEditor={view => onReady?.(view)}
-        onChange={useCallback((next: string) => onChange(next), [onChange])}
+        onChange={onChange}
       />
     </div>
   );
